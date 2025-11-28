@@ -1,12 +1,13 @@
-using System.Text;
+﻿using System.Text;
 using System.Security.Cryptography;
 using System.Text.Json.Serialization;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 /*
     WadDaFuq - A kinda hacked C# WAD-File Swiss-Army-Knife-Subsystem
     Author: RbR / DSS^3LN^HUP^RIFT
-    Version: 0.8
+    Version: 0.9
     License: MIT
     Loads / Converts / Saves WAD-Files from/to: 
         .WAD-File, 
@@ -134,9 +135,10 @@ namespace WadDaFuq
                 {
                     BinaryData = File.ReadAllBytes(filePath),
                     LumpName = (lumpName.Length > 0)
-                        ? (lumpName[..wadFileOptions.LumpNameLength])
+                        ? (lumpName.PadRight(wadFileOptions.LumpNameLength, wadFileOptions.StringTerminationCharacter)[..wadFileOptions.LumpNameLength])
                         : (Path.GetFileName(filePath).PadRight(wadFileOptions.LumpNameLength, wadFileOptions.StringTerminationCharacter)[..wadFileOptions.LumpNameLength]),
                 };
+                lump.LumpName = lump.LumpName.Replace(wadFileOptions.StringTerminationCharacter.ToString(), "");
                 return lump;
             }
         }
@@ -169,7 +171,7 @@ namespace WadDaFuq
         {
             get
             {
-                return Encoding.ASCII.GetString(WadFileBinary, FileOptions.WadTypePointerOffset, FileOptions.PointerSize);
+                return Encoding.ASCII.GetString(WadFileBinary, FileOptions.WadTypePointerOffset, 4);
             }
         }
         public dynamic NumberOfEntries
@@ -226,7 +228,7 @@ namespace WadDaFuq
             get
             {
                 using MemoryStream wadHeaderFileStream = new();
-                dynamic locationOfWadInfos = Convert.ChangeType(DirectoryBinaryData.Length + FileOptions.PointerSize * 3, FileOptions.PointerType);
+                dynamic locationOfWadInfos = Convert.ChangeType(DirectoryBinaryData.Length + 4 + FileOptions.PointerSize * 2, FileOptions.PointerType);
                 dynamic numberOfEntries = Convert.ChangeType(Lumps.Count, FileOptions.PointerType);
                 string? wadTypeString = Enum.GetName(
                     typeof(WadTypes),
@@ -234,13 +236,13 @@ namespace WadDaFuq
                 );
                 wadTypeString ??= "PWAD";
                 wadTypeString = wadTypeString.PadRight(
-                    FileOptions.PointerSize,
+                    4,
                     FileOptions.StringTerminationCharacter
                 );
                 wadHeaderFileStream.Write(
                     Encoding.ASCII.GetBytes(
                         wadTypeString
-                    ), 0, FileOptions.PointerSize
+                    ), 0, 4
                 );
                 wadHeaderFileStream.Write(BitConverter.GetBytes(numberOfEntries), 0, FileOptions.PointerSize);
                 wadHeaderFileStream.Write(BitConverter.GetBytes(locationOfWadInfos), 0, FileOptions.PointerSize);
@@ -289,7 +291,7 @@ namespace WadDaFuq
             };
             dynamic numLumps = wad.ConvertBinaryPointerToDynamicType(wadFileBinary, wad.FileOptions.NumberOfEntriesPointerOffset);
             dynamic locationOfDirectory = wad.ConvertBinaryPointerToDynamicType(wadFileBinary, wad.FileOptions.DirectoryPointerOffset);
-            string wadType = Encoding.ASCII.GetString(wadFileBinary, 0, wad.FileOptions.PointerSize);
+            string wadType = Encoding.ASCII.GetString(wadFileBinary, 0, 4);
             wad.WadType = wadType == "IWAD" ? WadTypes.IWAD : WadTypes.PWAD;
             for (int i = 0; i < numLumps; i++)
             {
@@ -330,7 +332,7 @@ namespace WadDaFuq
                 }
                 if (currentLabel == label || label == "*")
                 {
-                    if (l.LumpName == lumpName)
+                    if (l.LumpName == lumpName || lumpName == "*")
                     {
                         foundLumps.Add(l);
                     }
@@ -338,6 +340,30 @@ namespace WadDaFuq
             }
             return foundLumps;
         }
+        public List<Lump> SeekLump(Regex lumpNameRegex, Regex? labelRegex = null) {
+            labelRegex ??= new Regex(".*");
+            List<Lump> foundLumps = [];
+            string currentLabel = "";
+            foreach (Lump l in Lumps)
+            {
+                if (l.IsLabel)
+                {
+                    currentLabel = l.LumpName;
+                }
+                if (labelRegex.IsMatch(currentLabel))
+                {
+                    if (lumpNameRegex.IsMatch(l.LumpName))
+                    {
+                        foundLumps.Add(l);
+                    }
+                }
+            }
+            return foundLumps;
+        }
+        public void AppendWad(Wad wadToAppend) {
+            Lumps.AddRange(wadToAppend.Lumps);
+        }
+
         public void ToFile(string filePath)
         {
             File.WriteAllBytes(filePath, WadFileBinary);
