@@ -20,4 +20,8 @@ File options can be modified to customize the file format (For example if you wa
 
 For easy comparison of contents, Lumps can be compared to each other as a whole or by their data content. (For example for finding dupes, deduplicating data content or creating deltas of WADs)    
 
-See "Examples" directory for usage.
+It also features functionality to make deltas of WADs, merge and join WADs, cleaning empty labels [...]. See Examples for an overview how to work with it.  
+
+No genAI used.  
+
+See "Examples" directory for usage.  

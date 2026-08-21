@@ -1,8 +1,8 @@
 ﻿/*
     WadDaFuq - A kinda hacked C# WAD-File Swiss-Army-Knife-Subsystem
     Author: RbR / DSS^3LN^HUP^RIFT
-    Version: 0.9
-    License: MIT
+    Version: 1.0
+    License: MIT NO-AI (See WadDaFuq.cs)
 
     EXAMPLES
 */
