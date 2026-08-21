@@ -2,8 +2,8 @@
 # WadDaFuq 
 ## A kinda hacked C# WAD-File Swiss-Army-Knife-Subsystem  
 Author: RbR / DSS^3LN^HUP^RIFT  
-Version: 0.9  
-License: MIT  
+Version: 1.0  
+License: MIT NO-AI 
 Loads / Converts / Saves WAD-Files from/to:   
 - .WAD file
 - Binary representation of a WAD-File as an array of bytes  
